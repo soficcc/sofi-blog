@@ -814,9 +814,12 @@ def pretty_date(iso):
     return f"{d.day} {d.strftime('%b').lower()}" + ("" if d.year == dt.date.today().year else f" {d.year}")
 
 
-def add_entry(data):
-    kind = select("what kind of entry?", KINDS)
-    c = find_title(kind)
+def add_entry(data, kind=None, title=""):
+    # Importers can supply a media type and a starting title. All lookup,
+    # duplicate handling, editing, and save prompts below stay shared.
+    if kind is None:
+        kind = select("what kind of entry?", KINDS)
+    c = find_title(kind, title)
     dupe = next((x for x in data["entries"] if x["type"] == kind and (
         (c["source_id"] and str(x.get("source_id")) == str(c["source_id"])) or
         x["title"].lower() == c["title"].lower())), None)
@@ -1455,4 +1458,10 @@ def main():
 
 
 if __name__ == "__main__":
+    # The existing shell launcher already forwards command-line arguments.
+    # Reuse this running module so the importer uses the same paths and config.
+    if len(sys.argv) > 1 and sys.argv[1] == "import-stremio":
+        from stremio_import import main as import_stremio_main
+
+        raise SystemExit(import_stremio_main(sys.argv[2:], blog=sys.modules[__name__]))
     main()
